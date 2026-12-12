@@ -13,6 +13,8 @@ const EnvSchema = z
         SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(10_000),
         MCP_AUTH_USER: z.string().trim().min(1),
         MCP_AUTH_PASS: z.string().trim().min(32),
+        MCP_ALLOWED_HOSTS: z.string().trim().optional(),
+        MCP_ALLOWED_ORIGINS: z.string().trim().optional(),
     })
     .transform(e => ({
         ...e,

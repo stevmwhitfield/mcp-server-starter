@@ -1,7 +1,7 @@
-import type { AppEnv, NodeEnv } from '#/config/env.js';
-import { StreamableHTTPTransport } from '@hono/mcp';
-import { Hono } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
+import type { Context } from 'hono';
+import type { AppEnv } from '#/config/env.js';
+import { createMcpHonoApp } from '@modelcontextprotocol/hono';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import { except } from 'hono/combine';
 import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
@@ -16,26 +16,52 @@ import { notFoundHandler } from '#/middleware/not-found.js';
 import { errorHandler } from '#/middleware/on-error.js';
 import { newAuth } from '../middleware/auth.js';
 
+function parseCsv(value: string): string[] {
+    return value.split(',').map(item => item.trim()).filter(Boolean);
+}
+
+function safeOrigin(origin: string): string {
+    const url = new URL(origin);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new Error(`unsupported mcp origin: ${origin}`);
+    }
+    return url.hostname;
+}
+
 export function newApp(env: AppEnv) {
     const deps = newDependencies();
 
-    const app = new Hono();
+    const loopbackHosts = new Set(['localhost', '127.0.0.1', '::1']);
+    const isLoopback = loopbackHosts.has(env.HOST.toLowerCase());
+
+    const allowedHosts = parseCsv(env.MCP_ALLOWED_HOSTS ?? '');
+
+    const corsOrigins = env.MCP_ALLOWED_ORIGINS === undefined && env.isDevelopment
+        ? []
+        : parseCsv(env.MCP_ALLOWED_ORIGINS ?? '');
+
+    const allowedOriginHostnames = [...new Set(corsOrigins.map(safeOrigin))];
+
+    if (!isLoopback && allowedHosts.length === 0) {
+        throw new Error('MCP_ALLOWED_HOSTS must be configured when HOST is not a loopback address');
+    }
+
+    const app = createMcpHonoApp({
+        host: env.HOST,
+        maxRequestBodySize: 1024 * 1024,
+        allowedOrigins: allowedOriginHostnames,
+        ...(isLoopback ? {} : { allowedHosts }),
+    });
 
     app.use(requestId());
     app.use(timing());
     app.use(secureHeaders());
     app.use(compress());
-    app.use(bodyLimit({ maxSize: 1024 * 1024 })); // 1 MB
-    app.use(timeout(30_000));
+    app.use('*', except('/mcp', timeout(10_000)));
     app.use(logger);
 
-    const allowedOrigins: Record<NodeEnv, string[]> = {
-        development: ['http://localhost:5173'],
-        production: [],
-        test: [],
-    };
     app.use('/mcp', cors({
-        origin: allowedOrigins[env.NODE_ENV],
+        origin: corsOrigins,
         allowMethods: ['GET', 'POST', 'OPTIONS'],
         allowHeaders: ['Content-Type', 'Authorization', 'Mcp-Session-Id', 'MCP-Protocol-Version', 'Mcp-Method', 'Mcp-Name'],
         exposeHeaders: ['Mcp-Session-Id', 'Retry-After', 'X-Request-Id'],
@@ -50,14 +76,9 @@ export function newApp(env: AppEnv) {
 
     app.get('/healthz', c => c.json({ status: 'ok', version: deps.version }));
 
-    app.all('/mcp', async (c) => {
-        const mcpServer = newMcpServer(deps);
-        const transport = new StreamableHTTPTransport();
+    const mcpHandler = createMcpHandler(() => newMcpServer(deps));
 
-        await mcpServer.connect(transport);
-
-        return transport.handleRequest(c);
-    });
+    app.all('/mcp', (c: Context) => mcpHandler.fetch(c.req.raw, { parsedBody: c.get('parsedBody') }));
 
     return app;
 }
