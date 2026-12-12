@@ -1,0 +1,45 @@
+{
+    "compilerOptions": {
+        // Type Checking
+        "allowUnreachableCode": false,
+        "allowUnusedLabels": false,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitAny": true,
+        "noImplicitOverride": true,
+        "noImplicitReturns": true,
+        "noImplicitThis": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noUncheckedIndexedAccess": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "strict": true,
+
+        // Modules
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "resolveJsonModule": true,
+        "resolvePackageJsonImports": true,
+        "types": ["node"],
+        "rootDir": "./src",
+            
+        // Emit
+        "outDir": "./dist",
+        "noEmitOnError": true,
+        "sourceMap": true,
+
+        // Language and Environment
+        "lib": ["ES2025"],
+        "target": "esnext",
+
+        // Interop Constraints
+        "verbatimModuleSyntax": true,
+
+        // Completeness
+        "skipLibCheck": true,
+
+        // Other
+        "customConditions": ["types"]
+    },
+    "include": ["*.config.ts", "src"],
+    "exclude": ["node_modules", "dist"]
+}
