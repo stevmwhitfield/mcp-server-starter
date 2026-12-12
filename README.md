@@ -15,7 +15,7 @@ pnpm install
 Run the server in watch mode
 
 ```bash
-pnpm run
+pnpm dev
 ```
 
 or build and start the server.
@@ -49,6 +49,8 @@ pnpm exec tsx src/client.ts
 ```
 
 ## Tools
+
+The current version of the starter only exposes one tool.
 
 ### `get_version`
 

@@ -11,12 +11,6 @@ const EnvSchema = z
         PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
         LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
         SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(10_000),
-        RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1_000).max(3_600_000).default(60_000),
-        RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).max(100_000).default(120),
-        RATE_LIMIT_BURST: z.coerce.number().int().positive().default(30),
-        RATE_LIMIT_TOOL_CALL_MAX_REQUESTS: z.coerce.number().int().positive().default(30),
-        RATE_LIMIT_MAX_KEYS: z.coerce.number().int().positive().default(10_000),
-        TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
         MCP_AUTH_USER: z.string().trim().min(1),
         MCP_AUTH_PASS: z.string().trim().min(32),
     })

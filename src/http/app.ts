@@ -26,7 +26,7 @@ export function newApp(env: AppEnv) {
     app.use(secureHeaders());
     app.use(compress());
     app.use(bodyLimit({ maxSize: 1024 * 1024 })); // 1 MB
-    app.use(timeout(10_000));
+    app.use(timeout(30_000));
     app.use(logger);
 
     const allowedOrigins: Record<NodeEnv, string[]> = {
